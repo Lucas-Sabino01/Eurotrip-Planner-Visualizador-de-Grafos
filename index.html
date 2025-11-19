@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eurotrip Planner - Estrutura de Dados</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #e2e8f0; }
+        .card { background-color: #1e293b; border-radius: 12px; border: 1px solid #334155; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        canvas { background-color: #0f172a; border-radius: 8px; cursor: crosshair; }
+        .btn { transition: all 0.2s; }
+        .btn:hover { transform: translateY(-2px); }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: center; border-bottom: 1px solid #334155; }
+        th { background-color: #334155; color: #fff; }
+        tr:hover { background-color: #334155; }
+    </style>
+</head>
+<body class="p-6">
+
+    <!-- Cabeçalho -->
+    <header class="mb-8 text-center">
+        <h1 class="text-4xl font-bold text-blue-400 mb-2">✈️ Eurotrip Planner</h1>
+        <p class="text-slate-400">Algoritmos de Grafos: Dijkstra & Prim (AGM)</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Coluna Esquerda: Controles e Matrizes -->
+        <div class="lg:col-span-1 space-y-6">
+            
+            <!-- Painel de Controle -->
+            <div class="card p-6">
+                <h2 class="text-xl font-bold mb-4 text-green-400">Painel de Algoritmos</h2>
+                
+                <div class="space-y-3">
+                    <!-- Seção Dijkstra -->
+                    <div class="p-3 bg-slate-900/50 rounded-lg border border-slate-700">
+                        <p class="text-sm text-slate-300 font-bold mb-2">1. Caminho Mínimo (Dijkstra)</p>                    
+                        <div class="grid grid-cols-2 gap-2 mb-2">
+                            <div>
+                                <label for="origemSelect" class="text-xs text-slate-400">Origem</label>
+                                <select id="origemSelect" class="w-full bg-slate-700 border border-slate-600 rounded p-2 text-sm"></select>
+                            </div>
+                            <div>
+                                <label for="destinoSelect" class="text-xs text-slate-400">Destino</label>
+                                <select id="destinoSelect" class="w-full bg-slate-700 border border-slate-600 rounded p-2 text-sm"></select>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="rodarDijkstra('custo')" class="btn w-full bg-blue-600 hover:bg-blue-500 py-2 rounded font-bold">Por Custo ($)</button>
+                            <button onclick="rodarDijkstra('tempo')" class="btn w-full bg-purple-600 hover:bg-purple-500 py-2 rounded font-bold">Por Tempo (h)</button>
+                        </div>
+                        <button onclick="rodarDijkstra('distancia')" class="btn w-full bg-indigo-600 hover:bg-indigo-500 py-2 rounded font-bold mt-2">Por Distância (km)</button>
+                    </div>
+
+                    <div class="border-t border-slate-600 my-4"></div>
+
+                    <p class="text-sm text-slate-400 font-bold">2. Otimização Geral (Prim - AGM)</p>
+                    <button onclick="rodarPrim()" class="btn w-full bg-emerald-600 hover:bg-emerald-500 py-2 rounded font-bold text-white">Gerar Árvore Mínima (AGM)</button>
+                    
+                    <div class="border-t border-slate-600 my-4"></div>
+                    <button onclick="resetarGrafo()" class="btn w-full bg-slate-600 hover:bg-slate-500 py-2 rounded">Limpar Visualização</button>
+                </div>
+            </div>
+
+            <!-- Resultado Texto -->
+            <div class="card p-6">
+                <h2 class="text-xl font-bold mb-2 text-yellow-400">Resultados</h2>
+                <div id="outputResult" class="text-sm font-mono bg-black p-4 rounded h-48 overflow-y-auto text-green-300">
+                    Aguardando execução...
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Visualização do Grafo -->
+        <div class="lg:col-span-2">
+            <div class="card p-4 h-full flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-white">Visualização do Grafo</h2>
+                    <div class="flex gap-2 text-xs">
+                        <span class="px-2 py-1 rounded bg-slate-700 border border-slate-500 text-slate-300">--- Aresta Normal</span>
+                        <span class="px-2 py-1 rounded bg-yellow-900 border border-yellow-500 text-yellow-300">--- Rota Dijkstra</span>
+                        <span class="px-2 py-1 rounded bg-green-900 border border-green-500 text-green-300">--- Rota AGM</span>
+                    </div>
+                </div>
+                <div class="relative flex-grow bg-slate-900 rounded border border-slate-700 overflow-hidden" style="min-height: 500px;">
+                    <canvas id="grafoCanvas"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Seção Matrizes -->
+    <div class="mt-8 card p-6">
+        <h2 class="text-xl font-bold mb-4 text-white">Matrizes de Adjacência</h2>
+        <div class="flex gap-4 mb-4">
+            <button onclick="mostrarMatriz('custo')" class="px-4 py-2 bg-slate-700 rounded hover:bg-slate-600">Custo</button>
+            <button onclick="mostrarMatriz('tempo')" class="px-4 py-2 bg-slate-700 rounded hover:bg-slate-600">Tempo</button>
+            <button onclick="mostrarMatriz('distancia')" class="px-4 py-2 bg-slate-700 rounded hover:bg-slate-600">Distância</button>
+        </div>
+        <div id="tabelaMatriz" class="overflow-x-auto"></div>
+    </div>
+
+<script type="module" src="/src/index.ts"></script>
+</body>
+</html>
