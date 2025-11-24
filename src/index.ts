@@ -148,33 +148,61 @@ function desenhar() {
         const c2Base = cidades.find(c => c.id === a.para);
         if (!c1Base || !c2Base) return;
 
+        const emDestaque = destaqueCaminho.find(d => 
+            (d.de === a.de && d.para === a.para) || (d.de === a.para && d.para === a.de)
+        );
+
+        if (!emDestaque) {
+            const c1x = props.x + c1Base.x * scaleX;
+            const c1y = props.y + c1Base.y * scaleY;
+            const c2x = props.x + c2Base.x * scaleX;
+            const c2y = props.y + c2Base.y * scaleY;
+
+            ctx.beginPath();
+            ctx.moveTo(c1x, c1y - 5);
+            ctx.lineTo(c2x, c2y - 5);
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = "rgba(255,255,255,0.4)"; 
+            ctx.setLineDash([5, 5]); 
+            ctx.stroke();
+            ctx.setLineDash([]); 
+        }
+    });
+
+    // 2. Desenha os pins das cidades
+    cidades.forEach(c => {            
+        const isHovered = c.id === hoveredCityId;
+        const animatingTarget = destaqueCaminho.find(d => d.para === c.id && d.progress < 1);
+        const pulseProgress = animatingTarget ? animatingTarget.progress : 0;
+        let pulseRadius = animatingTarget ? 20 + Math.sin(pulseProgress * Math.PI) * 15 : 0;
+
+        const screenX = props.x + c.x * scaleX;
+        const screenY = props.y + c.y * scaleY;
+
+        desenharPin(screenX, screenY, c.color, c.id, isHovered, pulseRadius);
+    });
+
+    // 3. Por último, desenha as arestas destacadas por cima de tudo
+    destaqueCaminho.forEach(emDestaque => {
+        const c1Base = cidades.find(c => c.id === emDestaque.de);
+        const c2Base = cidades.find(c => c.id === emDestaque.para);
+        if (!c1Base || !c2Base) return;
+
         const c1x = props.x + c1Base.x * scaleX;
         const c1y = props.y + c1Base.y * scaleY;
         const c2x = props.x + c2Base.x * scaleX;
         const c2y = props.y + c2Base.y * scaleY;
 
-        const emDestaque = destaqueCaminho.find(d => 
-            (d.de === a.de && d.para === a.para) || (d.de === a.para && d.para === a.de)
-        );
-
         ctx.beginPath();
         ctx.moveTo(c1x, c1y - 5); 
         
-        if (emDestaque) {
-            const progress = emDestaque.progress || 1;
-            const targetX = c1x + (c2x - c1x) * progress;
-            const targetY = (c1y - 5) + ((c2y - 5) - (c1y - 5)) * progress;
-            ctx.lineTo(targetX, targetY);
-            ctx.lineWidth = 4;
-            ctx.strokeStyle = corDestaque;
-        } else {
-            ctx.lineTo(c2x, c2y - 5);
-            ctx.lineWidth = 1;
-            ctx.strokeStyle = "rgba(255,255,255,0.4)"; 
-            ctx.setLineDash([5, 5]); 
-        }
+        const progress = emDestaque.progress || 1;
+        const targetX = c1x + (c2x - c1x) * progress;
+        const targetY = (c1y - 5) + ((c2y - 5) - (c1y - 5)) * progress;
+        ctx.lineTo(targetX, targetY);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = corDestaque;
         ctx.stroke();
-        ctx.setLineDash([]); 
 
         if (emDestaque && emDestaque.progress >= 1) {
             const midX = (c1x + c2x) / 2;
@@ -186,18 +214,6 @@ function desenhar() {
             ctx.font = "bold 12px Inter";
             ctx.fillText(emDestaque.valor, midX, midY);
         }
-    });
-
-    cidades.forEach(c => {            
-        const isHovered = c.id === hoveredCityId;
-        const animatingTarget = destaqueCaminho.find(d => d.para === c.id && d.progress < 1);
-        const pulseProgress = animatingTarget ? animatingTarget.progress : 0;
-        let pulseRadius = animatingTarget ? 20 + Math.sin(pulseProgress * Math.PI) * 15 : 0;
-
-        const screenX = props.x + c.x * scaleX;
-        const screenY = props.y + c.y * scaleY;
-
-        desenharPin(screenX, screenY, c.color, c.id, isHovered, pulseRadius);
     });
 }
 
