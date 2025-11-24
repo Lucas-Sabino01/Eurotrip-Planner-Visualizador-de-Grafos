@@ -1,13 +1,22 @@
 const outputEl = document.getElementById('outputResult') as HTMLElement;
 
+const mapaImagem = new Image();
+mapaImagem.src = "/mapa-europa.png"; 
+let imagemCarregada = false;
+
+mapaImagem.onload = () => {
+    imagemCarregada = true;
+    desenhar(); 
+};
+
 const cidades = [
-    { id: "Brasil", x: 100, y: 300, color: "#22c55e" },
-    { id: "Lisboa", x: 300, y: 200, color: "#3b82f6" },
-    { id: "Madrid", x: 450, y: 250, color: "#3b82f6" },
-    { id: "Paris", x: 450, y: 100, color: "#3b82f6" },
-    { id: "Londres", x: 400, y: 50, color: "#3b82f6" },
-    { id: "Berlim", x: 600, y: 80, color: "#3b82f6" },
-    { id: "Roma", x: 600, y: 350, color: "#3b82f6" }
+    { id: "Brasil", x: -50, y: 650, color: "#22c55e" }, 
+    { id: "Lisboa", x: 20, y: 670, color: "#3b82f6" },
+    { id: "Madrid", x: 90, y: 675, color: "#3b82f6" },
+    { id: "Paris", x: 190, y: 530, color: "#3b82f6" },
+    { id: "Londres", x: 170, y: 430, color: "#3b82f6" },
+    { id: "Berlim", x: 310, y: 465, color: "#3b82f6" },
+    { id: "Roma", x: 300, y: 690, color: "#3b82f6" }
 ];
 
 const arestas = [
@@ -34,73 +43,161 @@ const ANIMATION_DURATION = 500;
 const canvas = document.getElementById('grafoCanvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
 
+const REF_WIDTH = 800;
+const REF_HEIGHT = 800;
+
 function resizeCanvas() {
     if (canvas.parentElement) {
         canvas.width = canvas.parentElement.clientWidth;
-        canvas.height = 550;
+        canvas.height = canvas.parentElement.clientHeight || 600; 
         desenhar();
     }
 }
 window.addEventListener('resize', resizeCanvas);
 
+//LÓGICA DE ESCALA E DESENHO
+function getRenderProps() {
+    const cw = canvas.width;
+    const ch = canvas.height;
+    
+    const iw = imagemCarregada ? mapaImagem.width : 800;
+    const ih = imagemCarregada ? mapaImagem.height : 600;
+    
+    const scale = Math.min(cw / iw, ch / ih);
+
+    // CONFIGURAÇÃO DE POSIÇÃO (Mude aqui para mover o mapa)
+    const OFFSET_X = 80;
+    const OFFSET_Y = 0;
+    
+    // Calcula posição com o offset manual
+    const x = ((cw - iw * scale) / 2) + OFFSET_X;
+    const y = ((ch - ih * scale) / 2) + OFFSET_Y;
+    
+    return { x, y, w: iw * scale, h: ih * scale, scale };
+}
+
+canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+    
+    const props = getRenderProps();
+    
+    const relX = (clickX - props.x) / (props.w / REF_WIDTH);
+    const relY = (clickY - props.y) / (props.h / REF_HEIGHT);
+    
+    console.log(`📍 Clique Ajustado: x: ${Math.round(relX)}, y: ${Math.round(relY)}`);
+});
+
+
+function desenharPin(x: number, y: number, color: string, label: string, isHovered: boolean, pulseRadius: number = 0) {
+    const scale = isHovered ? 1.2 : 1;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    if (pulseRadius > 0) {
+        ctx.beginPath();
+        ctx.arc(0, -25, pulseRadius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.3;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(0, 0); 
+    ctx.bezierCurveTo(-10, -10, -20, -25, -20, -35);
+    ctx.arc(0, -35, 20, Math.PI, 0);
+    ctx.bezierCurveTo(20, -25, 10, -10, 0, 0);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#fff";
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, -35, 8, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+    ctx.restore(); 
+    
+    ctx.fillStyle = "#fff";
+    ctx.font = isHovered ? "bold 14px Inter" : "12px Inter";
+    ctx.textAlign = "center";
+    ctx.shadowColor = "rgba(0,0,0,0.8)";
+    ctx.shadowBlur = 4;
+    ctx.fillText(label, x, y - 60); 
+    ctx.shadowColor = "transparent";
+}
+
 function desenhar() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     
+    const props = getRenderProps();
+
+    if (imagemCarregada) {
+        ctx.drawImage(mapaImagem, props.x, props.y, props.w, props.h);
+    }
+
+    const scaleX = props.w / REF_WIDTH;
+    const scaleY = props.h / REF_HEIGHT;
+
     arestas.forEach(a => {
-        const c1 = cidades.find(c => c.id === a.de);
-        const c2 = cidades.find(c => c.id === a.para);
-        if (!c1 || !c2) return;
+        const c1Base = cidades.find(c => c.id === a.de);
+        const c2Base = cidades.find(c => c.id === a.para);
+        if (!c1Base || !c2Base) return;
+
+        const c1x = props.x + c1Base.x * scaleX;
+        const c1y = props.y + c1Base.y * scaleY;
+        const c2x = props.x + c2Base.x * scaleX;
+        const c2y = props.y + c2Base.y * scaleY;
 
         const emDestaque = destaqueCaminho.find(d => 
             (d.de === a.de && d.para === a.para) || (d.de === a.para && d.para === a.de)
         );
 
         ctx.beginPath();
-        ctx.moveTo(c1.x, c1.y);
+        ctx.moveTo(c1x, c1y - 5); 
         
         if (emDestaque) {
             const progress = emDestaque.progress || 1;
-            const targetX = c1.x + (c2.x - c1.x) * progress;
-            const targetY = c1.y + (c2.y - c1.y) * progress;
+            const targetX = c1x + (c2x - c1x) * progress;
+            const targetY = (c1y - 5) + ((c2y - 5) - (c1y - 5)) * progress;
             ctx.lineTo(targetX, targetY);
             ctx.lineWidth = 4;
             ctx.strokeStyle = corDestaque;
-            ctx.globalAlpha = 1;
         } else {
-            ctx.lineTo(c2.x, c2.y);
+            ctx.lineTo(c2x, c2y - 5);
             ctx.lineWidth = 1;
-            ctx.strokeStyle = "#475569";
-            ctx.globalAlpha = 0.5;
+            ctx.strokeStyle = "rgba(255,255,255,0.4)"; 
+            ctx.setLineDash([5, 5]); 
         }
         ctx.stroke();
+        ctx.setLineDash([]); 
+
         if (emDestaque && emDestaque.progress >= 1) {
-            const midX = (c1.x + c2.x) / 2;
-            const midY = (c1.y + c2.y) / 2;
+            const midX = (c1x + c2x) / 2;
+            const midY = (c1y + c2y) / 2 - 10;
+            ctx.fillStyle = "#1e293b";
+            const textWidth = ctx.measureText(emDestaque.valor).width;
+            ctx.fillRect(midX - textWidth/2 - 6, midY - 14, textWidth + 12, 20);
             ctx.fillStyle = corDestaque;
             ctx.font = "bold 12px Inter";
-            ctx.fillText(emDestaque.valor, midX, midY - 5);
+            ctx.fillText(emDestaque.valor, midX, midY);
         }
-        ctx.globalAlpha = 1;
     });
 
     cidades.forEach(c => {            
         const isHovered = c.id === hoveredCityId;
         const animatingTarget = destaqueCaminho.find(d => d.para === c.id && d.progress < 1);
         const pulseProgress = animatingTarget ? animatingTarget.progress : 0;
-        const pulseRadius = 20 + Math.sin(pulseProgress * Math.PI) * 8;
+        let pulseRadius = animatingTarget ? 20 + Math.sin(pulseProgress * Math.PI) * 15 : 0;
 
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, isHovered ? 24 : (animatingTarget ? pulseRadius : 20), 0, 2 * Math.PI);
-        ctx.fillStyle = c.color;
-        ctx.fill();
-        ctx.strokeStyle = isHovered ? corDestaque : "#fff";
-        ctx.lineWidth = isHovered ? 3 : 2;
-        ctx.stroke();
+        const screenX = props.x + c.x * scaleX;
+        const screenY = props.y + c.y * scaleY;
 
-        ctx.fillStyle = "#fff";
-        ctx.font = "14px Inter";
-        ctx.textAlign = "center";
-        ctx.fillText(c.id, c.x, c.y + 35);
+        desenharPin(screenX, screenY, c.color, c.id, isHovered, pulseRadius);
     });
 }
 
@@ -108,19 +205,28 @@ function handleMouseMove(event: MouseEvent) {
     const rect = canvas.getBoundingClientRect();
     const mouseX = event.clientX - rect.left;
     const mouseY = event.clientY - rect.top;
+    
+    const props = getRenderProps();
+    const scaleX = props.w / REF_WIDTH;
+    const scaleY = props.h / REF_HEIGHT;
+    
     let foundCityId: string | null = null;
+    
     for (let i = cidades.length - 1; i >= 0; i--) {
         const c = cidades[i];
-        const dx = mouseX - c.x;
-        const dy = mouseY - c.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        if (distance < 24) {
+        const screenX = props.x + c.x * scaleX;
+        const screenY = props.y + c.y * scaleY;
+        
+        if (mouseX >= screenX - 20 && mouseX <= screenX + 20 &&
+            mouseY >= screenY - 50 && mouseY <= screenY) {
             foundCityId = c.id;
             break; 
         }
     }
+    
     if (hoveredCityId !== foundCityId) {
         hoveredCityId = foundCityId;
+        canvas.style.cursor = foundCityId ? 'pointer' : 'default';
         desenhar();
     }
 }
@@ -226,7 +332,7 @@ async function rodarDijkstra(criterio: 'custo' | 'tempo' | 'distancia') {
     outputEl.innerHTML = `<strong>Dijkstra (${criterio.toUpperCase()})</strong><br>De: ${inicio} -> Para: ${fim}<br>--------------------------<br>Rota: ${caminho.join(" ➝ ")}<br>Total: <span class="text-yellow-400 text-lg font-bold">${unidade} ${total.toFixed(2)}</span>`;
     isAnimating = false;
 }
-
+// Árvore Geradora Mínima (Prim)
 async function rodarPrim() {
     if (isAnimating) return;
     isAnimating = true;

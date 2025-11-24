@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Eurotrip Planner - Estrutura de Dados</title>
+    <link rel="icon" type="image/png" href="/airplane.png" />
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
@@ -22,7 +23,10 @@
 
     <!-- Cabeçalho -->
     <header class="mb-8 text-center">
-        <h1 class="text-4xl font-bold text-blue-400 mb-2">✈️ Eurotrip Planner</h1>
+        <div class="flex justify-center items-center gap-3">
+            <img src='/airplane.png' alt="icone de avião" width="50" height="50">
+            <h1 class="text-4xl font-bold text-blue-400">Eurotrip Planner</h1>
+        </div>
         <p class="text-slate-400">Algoritmos de Grafos: Dijkstra & Prim (AGM)</p>
     </header>
 
@@ -88,7 +92,7 @@
                     </div>
                 </div>
                 <div class="relative flex-grow bg-slate-900 rounded border border-slate-700 overflow-hidden" style="min-height: 500px;">
-                    <canvas id="grafoCanvas"></canvas>
+                    <canvas id="grafoCanvas" style="background-color: transparent;"></canvas>
                 </div>
             </div>
         </div>
