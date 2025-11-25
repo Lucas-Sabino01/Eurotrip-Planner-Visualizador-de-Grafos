@@ -8,7 +8,7 @@ mapaImagem.onload = () => {
     imagemCarregada = true;
     desenhar(); 
 };
-
+// Array Json de cidades, e o x e y são as coordenadas do centro da capital
 const cidades = [
     { id: "Brasil", x: -50, y: 650, color: "#22c55e" }, 
     { id: "Lisboa", x: 20, y: 670, color: "#3b82f6" },
@@ -18,7 +18,7 @@ const cidades = [
     { id: "Berlim", x: 310, y: 465, color: "#3b82f6" },
     { id: "Roma", x: 300, y: 690, color: "#3b82f6" }
 ];
-
+// Array Json de arestas, e é aqui que as cidades se conectam, os 3 pesos> custo é o custo da aresta, dist é a distancia da aresta e tempo é o tempo da aresta    
 const arestas = [
     { de: "Brasil", para: "Lisboa", custo: 3500, dist: 7500, tempo: 10 },
     { de: "Brasil", para: "Madrid", custo: 4200, dist: 8000, tempo: 11 },
@@ -55,7 +55,6 @@ function resizeCanvas() {
 }
 window.addEventListener('resize', resizeCanvas);
 
-//LÓGICA DE ESCALA E DESENHO
 function getRenderProps() {
     const cw = canvas.width;
     const ch = canvas.height;
@@ -65,11 +64,9 @@ function getRenderProps() {
     
     const scale = Math.min(cw / iw, ch / ih);
 
-    // CONFIGURAÇÃO DE POSIÇÃO (Mude aqui para mover o mapa)
     const OFFSET_X = 80;
     const OFFSET_Y = 0;
     
-    // Calcula posição com o offset manual
     const x = ((cw - iw * scale) / 2) + OFFSET_X;
     const y = ((ch - ih * scale) / 2) + OFFSET_Y;
     
@@ -130,6 +127,7 @@ function desenharPin(x: number, y: number, color: string, label: string, isHover
     ctx.fillText(label, x, y - 60); 
     ctx.shadowColor = "transparent";
 }
+// Função que vai desenhar o mapa e as cidades
 
 function desenhar() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -143,6 +141,7 @@ function desenhar() {
     const scaleX = props.w / REF_WIDTH;
     const scaleY = props.h / REF_HEIGHT;
 
+    // Função que vai desenhar as arestas
     arestas.forEach(a => {
         const c1Base = cidades.find(c => c.id === a.de);
         const c2Base = cidades.find(c => c.id === a.para);
@@ -169,7 +168,7 @@ function desenhar() {
         }
     });
 
-    // 2. Desenha os pins das cidades
+    // Função que vai desenhar os pins das cidades
     cidades.forEach(c => {            
         const isHovered = c.id === hoveredCityId;
         const animatingTarget = destaqueCaminho.find(d => d.para === c.id && d.progress < 1);
@@ -181,8 +180,7 @@ function desenhar() {
 
         desenharPin(screenX, screenY, c.color, c.id, isHovered, pulseRadius);
     });
-
-    // 3. Por último, desenha as arestas destacadas por cima de tudo
+    // Função que vai desenhar o caminho
     destaqueCaminho.forEach(emDestaque => {
         const c1Base = cidades.find(c => c.id === emDestaque.de);
         const c2Base = cidades.find(c => c.id === emDestaque.para);
